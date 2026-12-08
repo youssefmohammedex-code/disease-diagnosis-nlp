@@ -36,9 +36,11 @@ pip install -r requirements.txt
 python src/preprocess.py      # cleans data, writes data/processed/train.csv and test.csv (seed 42)
 python src/baseline.py        # TF-IDF + Logistic Regression baseline
 python src/train_rnn.py       # LSTM / BiLSTM / GRU         (Member B)
-python src/train_transformer.py   # DistilBERT fine-tuning  (Member C)
+python src/train_transformer.py   # Compare DistilBERT and Bio_ClinicalBERT (Member C)
 python app/app.py             # Gradio demo                 (Member C)
 ```
+
+See the [transformer and demo guide](docs/transformer.md) for model selection, the official test run and robustness scoring.
 
 Every model is scored with `src/evaluate.py`. It writes a confusion matrix to `results/` and appends a row to `results/results.csv`.
 

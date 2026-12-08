@@ -15,3 +15,9 @@ Add every source you used: datasets, papers, libraries and tutorials you adapted
 
 ## Libraries
 - scikit-learn, PyTorch, Hugging Face Transformers, Gradio, NLTK
+
+## Transformer implementation
+- [DistilBERT checkpoint and model card](https://huggingface.co/distilbert/distilbert-base-uncased)
+- [Bio_ClinicalBERT checkpoint and model card](https://huggingface.co/emilyalsentzer/Bio_ClinicalBERT)
+- [Hugging Face Transformers fine-tuning guide](https://huggingface.co/docs/transformers/training)
+- [Gradio Label component](https://www.gradio.app/docs/gradio/label)
