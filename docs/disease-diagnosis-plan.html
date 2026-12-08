@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Disease Diagnosis Plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: clinical, calm, practical — a team work plan students act on.
+IDEA: a hospital ward rota / patient chart: lanes per person, weeks across.
+PICTURE: a five-week rota grid, one lane per member, coloured task bars, deadline marked in red.
+COLOUR and TYPE: white chart paper, ink navy, one clinical red accent; member tints blue / violet / amber. IBM Plex Sans.
+LAYOUT: title + one-line summary, rota full width, then three member columns, then shared rules and grading matrix.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e151c);--ink:light-dark(#102030,#e6edf3);--mute:light-dark(#566676,#9aabbb);
+--line:light-dark(#dde3ea,#24313d);--soft:light-dark(#f4f7fa,#141e28);--red:light-dark(#d23a3f,#ff6b6f);
+--a:light-dark(#2f6fdb,#6ea0ff);--b:light-dark(#7b4fd6,#b096ff);--c:light-dark(#c97a10,#f2b24c);
+--at:light-dark(#e6efff,#1a2a45);--bt:light-dark(#efe8ff,#2a2145);--ct:light-dark(#fff1dc,#3a2a12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 12px;text-wrap:balance;font-weight:700}
+h2{font-size:26px;line-height:1.15;margin:0 0 16px;text-wrap:balance}
+h3{font-size:19px;margin:0 0 4px}
+p{margin:0 0 12px;max-width:70ch}
+.lead{font-size:17px;color:var(--mute);max-width:72ch}
+.lead b{color:var(--ink)}
+.dl{color:var(--red);font-weight:600;white-space:nowrap}
+pre,.scroll{overflow-x:auto}code{font-family:"IBM Plex Mono",monospace;font-size:14px;overflow-wrap:anywhere;background:var(--soft);padding:1px 5px;border-radius:4px}
+/* rota */
+.rota{display:grid;grid-template-columns:150px repeat(5,minmax(150px,1fr));min-width:900px;border-top:2px solid var(--ink);margin-top:24px}
+.rota .wk{padding:10px 10px 8px;border-left:1px solid var(--line);font-size:14px;color:var(--mute)}
+.rota .wk b{display:block;color:var(--ink);font-size:15px}
+.rota .who{padding:14px 10px;border-top:1px solid var(--line);font-weight:600;display:flex;align-items:center;gap:8px}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.rota .cell{border-top:1px solid var(--line);border-left:1px solid var(--line);padding:8px 6px;display:flex;flex-direction:column;gap:6px}
+.bar{border-radius:6px;padding:6px 9px;font-size:13px;line-height:1.3;border-inline-start:4px solid}
+.A .bar{background:var(--at);border-color:var(--a)}.B .bar{background:var(--bt);border-color:var(--b)}.C .bar{background:var(--ct);border-color:var(--c)}
+.All .bar{background:var(--soft);border-color:var(--ink)}
+.cell.last{background:repeating-linear-gradient(135deg,transparent 0 10px,color-mix(in srgb,var(--red) 6%,transparent) 10px 20px)}
+.flag{grid-column:6;border-left:1px solid var(--line);border-top:2px solid var(--red);color:var(--red);font-weight:600;font-size:14px;padding:8px 10px}
+.flagpad{grid-column:1/6;border-top:2px solid var(--ink)}
+/* members */
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.m{border-top:5px solid;padding-top:16px}
+.m.A{border-color:var(--a)}.m.B{border-color:var(--b)}.m.C{border-color:var(--c)}
+.role{color:var(--mute);margin-bottom:14px;font-size:15px}
+.m h4{font-size:15px;margin:18px 0 6px}
+ul.t{list-style:none;padding:0;margin:0}
+ul.t li{position:relative;padding:6px 0 6px 30px;border-bottom:1px solid var(--line);font-size:15px}
+ul.t input{position:absolute;left:0;top:8px;width:18px;height:18px;margin:0;accent-color:var(--ink)}
+ul.t li.done span{color:var(--mute);text-decoration:line-through}
+.prog{font-size:14px;color:var(--mute);margin-top:10px}
+.soft{background:var(--soft)}
+.rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 32px;padding:0;margin:0;list-style:none}
+.rules li{padding:10px 0;border-top:1px solid var(--line)}
+.rules b{display:block}
+table{border-collapse:collapse;width:100%;font-size:15px;background:var(--bg)}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{border-bottom:2px solid var(--ink);font-weight:600}
+td:first-child{font-weight:600;white-space:nowrap}
+.note{font-size:14px;color:var(--mute);margin-top:12px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:15px;margin-top:20px}
+.tabs a{color:var(--ink);text-decoration-color:var(--line);text-underline-offset:4px}
+@media(max-width:900px){.cols{grid-template-columns:1fr}.rules{grid-template-columns:1fr}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Disease Diagnosis from Symptoms: team plan for 3 members</h1>
+<p class="lead">The task is to classify a patient's free-text symptom description into one of <b>24 diseases</b>. Each member owns one model family, so everyone has implementation work to show and explain. Everyone uses the same data split and evaluation script, so the results can be compared fairly. Submission is due <span class="dl">7 January 2027</span>.</p>
+<nav class="tabs scroll"><a href="#rota">Timeline</a><a href="#members">Tasks per member</a><a href="#shared">Shared rules</a><a href="#grading">Grading coverage</a></nav>
+</div></header>
+
+<section class="band" id="rota" style="padding-top:0"><div class="wrap">
+<h2>Five weeks, three lanes</h2>
+<div class="scroll"><div class="rota" id="rotaGrid"></div></div>
+<p class="note">Weeks start on Thursday 3 Dec. The last week is kept for writing, slides and rehearsal. Please don't let model work spill into it.</p>
+</div></section>
+
+<section class="band" id="members"><div class="wrap">
+<h2>Tasks per member</h2>
+<p class="note" style="margin:-6px 0 20px">The checkboxes save in your own browser only, so use them as a personal checklist.</p>
+<div class="cols" id="cols"></div>
+</div></section>
+
+<section class="band soft" id="shared"><div class="wrap">
+<h2>Shared rules everyone follows</h2>
+<ul class="rules">
+<li><b>One dataset, one split</b>Use Symptom2Disease (Kaggle, about 1,200 descriptions, 24 diseases, 50 per class). Member A makes a stratified 80/20 split with <code>random_state=42</code> and saves <code>train.csv</code> and <code>test.csv</code>. Nobody re-splits.</li>
+<li><b>One evaluation script</b>Every model is scored by <code>evaluate.py</code>, which reports accuracy, macro precision, recall and F1, a classification report and a 24×24 confusion matrix. Results go into one shared <code>results.csv</code>.</li>
+<li><b>The test set stays locked</b>Tune on a validation slice taken from the training data. Each final model runs on <code>test.csv</code> once.</li>
+<li><b>One repository</b>Use a GitHub repo with folders <code>data/</code>, <code>notebooks/</code>, <code>models/</code>, <code>app/</code> and <code>report/</code>. Push at least weekly and keep <code>requirements.txt</code> up to date.</li>
+<li><b>No plagiarism</b>Plagiarised sections get zero marks. Write your own code and text, and cite the dataset, GloVe, BERT and any tutorial you adapted. Member B runs a final similarity check on the report.</li>
+<li><b>Weekly 30-minute sync</b>Each member reports what is done, what is blocked and next week's target. Move a task early if someone falls behind.</li>
+<li><b>Medical disclaimer</b>The demo and report must say this is an educational project and not a medical tool.</li>
+<li><b>Free GPU</b>Use Google Colab or Kaggle notebooks. The LSTM models train on CPU in minutes, and DistilBERT takes about 5–10 min on a T4.</li>
+</ul>
+</div></section>
+
+<section class="band" id="grading"><div class="wrap">
+<h2>Every grading component has an owner</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Component</th><th>Member A: Data &amp; evaluation</th><th>Member B: RNN models</th><th>Member C: Transformer &amp; demo</th></tr></thead>
+<tbody id="grid"></tbody>
+</table></div>
+<p class="note">Lead = owns the final version. Everyone writes the report section and presents the slides for their own work.</p>
+</div></section>
+
+<script>
+{
+const weeks=[["Week 1","3–9 Dec"],["Week 2","10–16 Dec"],["Week 3","17–23 Dec"],["Week 4","24–30 Dec"],["Week 5","31 Dec–6 Jan"]];
+const lanes=[
+ ["A","Member A","--a",[["Download data, EDA, cleaning"],["Train/test split, evaluate.py, TF-IDF baseline"],["Error analysis on baseline"],["Comparison table, charts, error analysis of best model"],["Assemble report, intro + data sections"]]],
+ ["B","Member B","--b",[["Read on LSTM/GRU, set up tokenizer + GloVe"],["LSTM model trained"],["BiLSTM + GRU, tuning"],["Final RNN runs, curves, confusion matrices"],["RNN report section, plagiarism check, references"]]],
+ ["C","Member C","--c",[["Read on BERT fine-tuning, Colab setup"],["DistilBERT first run"],["Tune / try BioClinicalBERT"],["Gradio demo with best model, robustness test set"],["Slides, transformer + demo sections"]]],
+ ["All","Whole team","--ink",[["Agree scope, repo created"],["Sync: split frozen"],["Sync: first scores"],["Pick best model"],["Rehearse, submit"]]]
+];
+const g=document.getElementById('rotaGrid');
+let h='<div class="wk"></div>'+weeks.map(w=>`<div class="wk"><b>${w[0]}</b>${w[1]}</div>`).join('');
+for(const [k,name,col,cells] of lanes){
+ h+=`<div class="who"><span class="dot" style="background:var(${col})"></span>${name}</div>`;
+ h+=cells.map((c,i)=>`<div class="cell ${k}${i===4?' last':''}"><div class="bar">${c[0]}</div></div>`).join('');
+}
+h+='<div class="flagpad"></div><div class="flag">Submit · 7 Jan 2027</div>';
+g.innerHTML=h;
+
+const members=[
+ {k:"A",name:"Member A: Data & evaluation lead",role:"Owns the data pipeline, the shared evaluation script, the baseline, and the final report.",groups:[
+  ["Data",["Download Symptom2Disease from Kaggle, check for duplicates and empty rows","EDA: class counts, text-length histogram, top words per disease, word clouds","Preprocessing: lowercase, remove punctuation and stopwords, lemmatize (NLTK/spaCy); keep a raw-text copy for BERT","Encode labels and save the stratified 80/20 split with seed 42 (train.csv / test.csv)"]],
+  ["Testing",["Write evaluate.py: accuracy, macro P/R/F1, classification report, confusion-matrix heatmap","Baseline: TF-IDF + Logistic Regression (gives a reference score for the neural models)","Final comparison table and bar chart of all models","Error analysis: which diseases get confused with each other, and why (shared symptoms)"]],
+  ["Documentation",["Report: abstract, introduction, dataset, preprocessing, results, conclusion","Assemble the report and keep the formatting consistent"]]
+ ]},
+ {k:"B",name:"Member B: RNN models",role:"Owns the sequence models the course asks for: LSTM, BiLSTM and GRU.",groups:[
+  ["Implementation",["Keras/PyTorch tokenizer, padding (choose max length from the EDA)","Embedding layer: random init vs pretrained GloVe 100d","Model 1: LSTM → Dense softmax (24 classes)","Model 2: Bidirectional LSTM with dropout","Model 3: GRU, then compare speed and accuracy against the LSTM"]],
+  ["Testing",["Early stopping on a validation slice of train.csv","Tune embedding size, units, dropout and learning rate; log every run","Accuracy/loss curves and confusion matrix for each model through evaluate.py"]],
+  ["Documentation",["Report: RNN/LSTM/GRU theory (in your own words) and architecture diagrams","Run a plagiarism/similarity check on the full report and fix flagged parts","Collect references (dataset, GloVe, papers, libraries)"]]
+ ]},
+ {k:"C",name:"Member C: Transformer & demo",role:"Owns the strongest model and the live demo used in the presentation.",groups:[
+  ["Implementation",["Fine-tune DistilBERT (Hugging Face Trainer) on the raw text","Try a medical model (Bio_ClinicalBERT) and keep whichever scores higher","Save the best model and tokenizer to models/"]],
+  ["Testing",["Score through evaluate.py and add to results.csv","Robustness set: 30 symptom descriptions written by the team in their own words (typos, short phrases)","Report the top-1 and top-3 accuracy on that set"]],
+  ["Demo & presentation",["Gradio (or Streamlit) app: type symptoms → top-3 diseases with confidence + disclaimer","Build the slide deck (about 12 slides), with each member filling in their own slides","Record a backup video of the demo in case the live demo fails"]]
+ ]}
+];
+let saved={};try{saved=JSON.parse(localStorage.getItem('dd-plan')||'{}')}catch(e){}
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.getElementById('cols').innerHTML=members.map(m=>`<article class="m ${m.k}"><h3>${m.name}</h3><div class="role">${m.role}</div>${m.groups.map((gr,gi)=>`<h4>${gr[0]}</h4><ul class="t">${gr[1].map((t,ti)=>{const id=`${m.k}-${gi}-${ti}`;const on=saved[id];return `<li class="${on?'done':''}"><input type="checkbox" id="${id}"${on?' checked':''} aria-label="Mark done"><span>${esc(t)}</span></li>`}).join('')}</ul>`).join('')}<div class="prog" data-k="${m.k}"></div></article>`).join('');
+const prog=()=>{for(const p of document.querySelectorAll('.prog')){const all=document.querySelectorAll(`.m.${p.dataset.k} input`);const d=[...all].filter(i=>i.checked).length;p.textContent=`${d} of ${all.length} done`}};
+document.getElementById('cols').addEventListener('change',e=>{const i=e.target;if(i.type!=='checkbox')return;saved[i.id]=i.checked;i.parentElement.classList.toggle('done',i.checked);try{localStorage.setItem('dd-plan',JSON.stringify(saved))}catch(err){}prog()});
+prog();
+
+const grid=[
+ ["Implementation","Preprocessing pipeline, TF-IDF baseline","Lead: LSTM, BiLSTM, GRU","Lead: DistilBERT / BioClinicalBERT, Gradio demo"],
+ ["Testing","Lead: evaluate.py, comparison, error analysis","Tuning, curves, per-model confusion matrices","Robustness test set, top-3 accuracy"],
+ ["Documentation","Lead: assembles report; intro, data, results","RNN theory section, references, plagiarism check","Transformer section, demo section"],
+ ["Presentation","Problem, data, results slides","RNN slides","Lead: deck, live demo, backup video"]
+];
+document.getElementById('grid').innerHTML=grid.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+}
+</script>
+</body>
+</html>

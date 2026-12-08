@@ -1,0 +1,66 @@
+# Disease Diagnosis from Symptoms (NLP Project)
+
+The model reads a patient's free-text description of symptoms and classifies it into one of **24 diseases**.
+We compare a TF-IDF baseline, RNN models (LSTM / BiLSTM / GRU) and a fine-tuned transformer (DistilBERT / Bio_ClinicalBERT).
+
+> **Disclaimer:** this is an educational course project. It is **not** a medical tool and must not be used for real diagnosis.
+
+**Deadline:** 7 January 2027
+
+## Team
+
+| Member | Role | Owns |
+|---|---|---|
+| Member A | Data & evaluation | `src/preprocess.py`, `src/evaluate.py`, `src/baseline.py`, report assembly |
+| Member B | RNN models | `src/train_rnn.py`, RNN report section, references |
+| Member C | Transformer & demo | `src/train_transformer.py`, `app/app.py`, slides |
+
+The full task plan and timeline are in [`docs/disease-diagnosis-plan.html`](docs/disease-diagnosis-plan.html).
+
+## Dataset
+
+We use the Symptom2Disease dataset from Kaggle: about 1,200 symptom descriptions, 24 diseases, 50 per class.
+See [`data/README.md`](data/README.md) for how to download it. The raw data is **not** committed to the repo.
+
+## Setup
+
+```bash
+python -m venv .venv
+# Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+## Pipeline
+
+```bash
+python src/preprocess.py      # cleans data, writes data/processed/train.csv and test.csv (seed 42)
+python src/baseline.py        # TF-IDF + Logistic Regression baseline
+python src/train_rnn.py       # LSTM / BiLSTM / GRU         (Member B)
+python src/train_transformer.py   # DistilBERT fine-tuning  (Member C)
+python app/app.py             # Gradio demo                 (Member C)
+```
+
+Every model is scored with `src/evaluate.py`. It writes a confusion matrix to `results/` and appends a row to `results/results.csv`.
+
+## Team rules
+
+1. **One split.** Nobody re-splits the data. Everyone uses `data/processed/train.csv` and `test.csv`.
+2. **One evaluation script.** Every model's final score comes from `evaluate.py`.
+3. **The test set is locked.** Tune on a validation slice of `train.csv`, and run on `test.csv` once per final model.
+4. **Branches.** Work on your own branch (`data`, `rnn`, `transformer`) and open a pull request into `main`.
+5. **No plagiarism.** Write your own code and text, and cite everything in `report/references.md`.
+6. **Don't commit** datasets, trained model weights or `.venv`. They are already listed in `.gitignore`.
+
+## Repository layout
+
+```
+data/            dataset instructions (raw/processed files are git-ignored)
+notebooks/       EDA and experiment notebooks
+src/             preprocessing, evaluation, baseline and model training scripts
+models/          saved model weights (git-ignored)
+results/         metrics CSV and confusion-matrix images
+app/             Gradio demo
+tests/           robustness test set written by the team
+report/          final report and references
+docs/            project plan
+```
