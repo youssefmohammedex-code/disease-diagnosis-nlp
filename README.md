@@ -42,6 +42,25 @@ python app/app.py             # Gradio demo                 (Member C)
 
 Every model is scored with `src/evaluate.py`. It writes a confusion matrix to `results/` and appends a row to `results/results.csv`.
 
+## Tests (must pass before a PR can merge)
+
+Every pull request into `main` runs the **PR checks / tests** GitHub Action. You can't merge until it passes.
+The tests use a small synthetic dataset, so they don't need the Kaggle data. Run them locally before you push:
+
+```bash
+pip install -r requirements-ci.txt
+pytest
+```
+
+What's checked:
+- `preprocess.py`: text cleaning, the split is stratified, has no train/test overlap, and gives the same result every run
+- `evaluate.py`: metrics are correct, the confusion matrix image and `results.csv` are written
+- `baseline.py`: runs end to end
+- Repo hygiene: no datasets, model weights or files over 5 MB are committed, and `tests/robustness_set.csv` keeps its format
+- All Python files compile
+
+When you add a model, add a test for it in `tests/` (for example, it trains for one epoch on the synthetic data without crashing).
+
 ## Team rules
 
 1. **One split.** Nobody re-splits the data. Everyone uses `data/processed/train.csv` and `test.csv`.
