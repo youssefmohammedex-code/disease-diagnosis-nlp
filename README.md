@@ -1,7 +1,7 @@
 # Disease Diagnosis from Symptoms (NLP Project)
 
 The model reads a patient's free-text description of symptoms and classifies it into one of **24 diseases**.
-We compare a TF-IDF baseline, RNN models (LSTM / BiLSTM / GRU) and a fine-tuned transformer (DistilBERT / Bio_ClinicalBERT).
+The plan compares a TF-IDF baseline, an HMM, recurrent models (plain RNN, LSTM, BiLSTM and GRU), and a fine-tuned transformer (DistilBERT or Bio_ClinicalBERT).
 
 > **Disclaimer:** this is an educational course project. It is **not** a medical tool and must not be used for real diagnosis.
 
@@ -35,12 +35,12 @@ pip install -r requirements.txt
 ```bash
 python src/preprocess.py      # cleans data, writes data/processed/train.csv and test.csv (seed 42)
 python src/baseline.py        # TF-IDF + Logistic Regression baseline
-python src/train_rnn.py       # LSTM / BiLSTM / GRU         (Member B)
+python src/train_rnn.py       # Validate plain RNN, LSTM, BiLSTM and GRU (Member B)
 python src/train_transformer.py   # Compare DistilBERT and Bio_ClinicalBERT (Member C)
 python app/app.py             # Gradio demo                 (Member C)
 ```
 
-See the [transformer and demo guide](docs/transformer.md) for model selection, the official test run and robustness scoring.
+See the [recurrent model guide](report/rnn.md) for tuning, the GloVe comparison and the official test run. The [transformer and demo guide](docs/transformer.md) covers transformer model selection, official testing and robustness scoring.
 
 Every model is scored with `src/evaluate.py`. It writes a confusion matrix to `results/` and appends a row to `results/results.csv`.
 
@@ -57,7 +57,7 @@ pytest
 What's checked:
 - `preprocess.py`: text cleaning, the split is stratified, has no train/test overlap, and gives the same result every run
 - `evaluate.py`: metrics are correct, the confusion matrix image and `results.csv` are written
-- `baseline.py`: runs end to end
+- `baseline.py` and `train_rnn.py`: run end to end on synthetic data
 - Repo hygiene: no datasets, model weights or files over 5 MB are committed, and `tests/robustness_set.csv` keeps its format
 - All Python files compile
 
