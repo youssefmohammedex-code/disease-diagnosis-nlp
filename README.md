@@ -1,7 +1,21 @@
 # Disease Diagnosis from Symptoms (NLP Project)
 
 The model reads a patient's free-text description of symptoms and classifies it into one of **24 diseases**.
-We compare a TF-IDF baseline, RNN models (LSTM / BiLSTM / GRU) and a fine-tuned transformer (DistilBERT / Bio_ClinicalBERT).
+We compare a TF-IDF baseline, a Hidden Markov Model (HMM), recurrent models (plain RNN / LSTM / BiLSTM / GRU) and a fine-tuned transformer (DistilBERT / Bio_ClinicalBERT).
+
+## Required techniques
+
+The TA asked every project to apply **all five** of these. Each one has an owner:
+
+| Technique | How we use it | Owner | Script |
+|---|---|---|---|
+| **HMM** | One `CategoricalHMM` per disease, trained on that disease's word sequences. A sentence gets the disease whose HMM gives it the highest log-likelihood | Member A | `src/train_hmm.py` (to add) |
+| **RNN** | Plain `nn.RNN` classifier, the same model class as the LSTM/GRU with the cell type as a setting | Member B | `src/train_rnn.py` |
+| **LSTM** | LSTM and Bidirectional LSTM, with random vs. GloVe embeddings | Member B | `src/train_rnn.py` |
+| **GRU** | GRU classifier, compared with the LSTM on speed and accuracy | Member B | `src/train_rnn.py` |
+| **Transformer** | Fine-tuned DistilBERT vs. Bio_ClinicalBERT, keeping the better one | Member C | `src/train_transformer.py` |
+
+All of them use the same split and are scored by `evaluate.py`, so they land side by side in `results/results.csv`.
 
 > **Disclaimer:** this is an educational course project. It is **not** a medical tool and must not be used for real diagnosis.
 
@@ -11,8 +25,8 @@ We compare a TF-IDF baseline, RNN models (LSTM / BiLSTM / GRU) and a fine-tuned 
 
 | Member | Role | Owns |
 |---|---|---|
-| Member A | Data & evaluation | `src/preprocess.py`, `src/evaluate.py`, `src/baseline.py`, report assembly |
-| Member B | RNN models | `src/train_rnn.py`, RNN report section, references |
+| Member A | Data, evaluation & HMM | `src/preprocess.py`, `src/evaluate.py`, `src/baseline.py`, `src/train_hmm.py`, report assembly |
+| Member B | Recurrent models | `src/rnn_data.py`, `src/train_rnn.py` (RNN / LSTM / BiLSTM / GRU), RNN report section, references |
 | Member C | Transformer & demo | `src/train_transformer.py`, `app/app.py`, slides |
 
 The full task plan and timeline are in [`docs/disease-diagnosis-plan.html`](docs/disease-diagnosis-plan.html).
@@ -35,7 +49,8 @@ pip install -r requirements.txt
 ```bash
 python src/preprocess.py      # cleans data, writes data/processed/train.csv and test.csv (seed 42)
 python src/baseline.py        # TF-IDF + Logistic Regression baseline
-python src/train_rnn.py       # LSTM / BiLSTM / GRU         (Member B)
+python src/train_hmm.py       # one HMM per disease, needs hmmlearn (Member A, to add)
+python src/train_rnn.py       # RNN / LSTM / BiLSTM / GRU   (Member B)
 python src/train_transformer.py   # Compare DistilBERT and Bio_ClinicalBERT (Member C)
 python app/app.py             # Gradio demo                 (Member C)
 ```
@@ -68,7 +83,7 @@ When you add a model, add a test for it in `tests/` (for example, it trains for 
 1. **One split.** Nobody re-splits the data. Everyone uses `data/processed/train.csv` and `test.csv`.
 2. **One evaluation script.** Every model's final score comes from `evaluate.py`.
 3. **The test set is locked.** Tune on a validation slice of `train.csv`, and run on `test.csv` once per final model.
-4. **Branches.** Work on your own branch (`data`, `rnn`, `transformer`) and open a pull request into `main`.
+4. **Branches.** Work on your own branch (`data`, `hmm`, `rnn`, `transformer`) and open a pull request into `main`.
 5. **No plagiarism.** Write your own code and text, and cite everything in `report/references.md`.
 6. **Don't commit** datasets, trained model weights or `.venv`. They are already listed in `.gitignore`.
 
