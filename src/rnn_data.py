@@ -1,4 +1,4 @@
-"""Data pipeline for the RNN models (LSTM / BiLSTM / GRU).
+"""Data pipeline for the recurrent models (RNN / LSTM / BiLSTM / GRU).
 
 Owner: Member B.
 
@@ -12,6 +12,7 @@ Steps:
 
 Quick look at the pipeline:  python src/rnn_data.py
 """
+import gzip
 from collections import Counter
 from pathlib import Path
 
@@ -73,14 +74,18 @@ def pad(sequences, max_len):
     return ids, lengths
 
 
-def load_splits(val_size=VAL_SIZE, data_dir=None):
-    data_dir = Path(data_dir) if data_dir else DATA
-    for name in ("train.csv", "test.csv"):
-        if not (data_dir / name).is_file():
-            raise SystemExit(f"Missing {data_dir / name}. Run python src/preprocess.py first.")
+def read_split(data_dir, name):
+    path = (Path(data_dir) if data_dir else DATA) / name
+    if not path.is_file():
+        raise SystemExit(f"Missing {path}. Use the team's shared split files, or see data/README.md "
+                         "for how to reproduce them with src/preprocess.py.")
     # keep_default_na=False: a fully-cleaned empty sentence stays "" instead of turning into NaN
-    train = pd.read_csv(data_dir / "train.csv", keep_default_na=False)
-    test = pd.read_csv(data_dir / "test.csv", keep_default_na=False)
+    return pd.read_csv(path, keep_default_na=False)
+
+
+def load_splits(val_size=VAL_SIZE, data_dir=None, include_test=True):
+    train = read_split(data_dir, "train.csv")
+    test = read_split(data_dir, "test.csv") if include_test else None
     train, val = train_test_split(train, test_size=val_size, stratify=train["label"], random_state=SEED)
     return train.reset_index(drop=True), val.reset_index(drop=True), test
 
@@ -92,7 +97,8 @@ def glove_matrix(vocab, glove_path, dim=100, seed=SEED):
     matrix = rng.normal(0, 0.1, (len(vocab), dim)).astype(np.float32)
     matrix[PAD_ID] = 0.0
     found = 0
-    with open(glove_path, encoding="utf-8") as f:
+    opener = gzip.open if Path(glove_path).suffix == ".gz" else open
+    with opener(glove_path, "rt", encoding="utf-8") as f:
         for line in f:
             word, *values = line.rstrip().split(" ")
             idx = vocab.stoi.get(word)
@@ -103,25 +109,28 @@ def glove_matrix(vocab, glove_path, dim=100, seed=SEED):
     return matrix, coverage
 
 
-def prepare(val_size=VAL_SIZE, max_len=None, min_freq=1, data_dir=None):
-    """Everything the models need, as numpy arrays."""
-    train, val, test = load_splits(val_size, data_dir)
+def encode_split(df, vocab, max_len):
+    ids, lengths = pad([vocab.encode(t) for t in df["clean_text"]], max_len)
+    return {"ids": ids, "lengths": lengths, "labels": df["label"].to_numpy(dtype=np.int64)}
+
+
+def prepare(val_size=VAL_SIZE, max_len=None, min_freq=1, data_dir=None, include_test=True):
+    """Encode the shared splits, optionally leaving the locked test file unopened."""
+    train, val, test = load_splits(val_size, data_dir, include_test)
     vocab = Vocab(train["clean_text"], min_freq=min_freq)
     max_len = max_len or choose_max_len(train["clean_text"])
 
-    def encode(df):
-        ids, lengths = pad([vocab.encode(t) for t in df["clean_text"]], max_len)
-        return {"ids": ids, "lengths": lengths, "labels": df["label"].to_numpy(dtype=np.int64)}
-
-    n_classes = int(max(train["label"].max(), val["label"].max(), test["label"].max())) + 1
-    return {
+    data = {
         "vocab": vocab,
         "max_len": max_len,
-        "num_classes": n_classes,
-        "train": encode(train),
-        "val": encode(val),
-        "test": encode(test),
+        "num_classes": int(max(train["label"].max(), val["label"].max())) + 1,
+        "train": encode_split(train, vocab, max_len),
+        "val": encode_split(val, vocab, max_len),
     }
+    if test is not None:
+        data["test"] = encode_split(test, vocab, max_len)
+        data["num_classes"] = int(max(data["num_classes"] - 1, test["label"].max())) + 1
+    return data
 
 
 def make_loaders(data, batch_size=32, seed=SEED):
@@ -129,25 +138,25 @@ def make_loaders(data, batch_size=32, seed=SEED):
     import torch
     from torch.utils.data import DataLoader, TensorDataset
 
-    def ds(split):
-        s = data[split]
+    def ds(s):
         # torch.tensor copies, so read-only numpy arrays from pandas are safe
         return TensorDataset(torch.tensor(s["ids"]), torch.tensor(s["lengths"]), torch.tensor(s["labels"]))
 
     g = torch.Generator().manual_seed(seed)
     return {
-        "train": DataLoader(ds("train"), batch_size=batch_size, shuffle=True, generator=g),
-        "val": DataLoader(ds("val"), batch_size=batch_size),
-        "test": DataLoader(ds("test"), batch_size=batch_size),
+        name: DataLoader(ds(split), batch_size=batch_size, shuffle=name == "train",
+                         generator=g if name == "train" else None)
+        for name, split in data.items()
+        if name in ("train", "val", "test")
     }
 
 
 def summary(data):
     oov = (data["val"]["ids"] == UNK_ID).sum() / max((data["val"]["ids"] != PAD_ID).sum(), 1)
     cut = (data["train"]["lengths"] >= data["max_len"]).mean()
+    test_count = f" | test {len(data['test']['labels'])}" if "test" in data else ""
     return (f"vocab {len(data['vocab'])} | max_len {data['max_len']} | classes {data['num_classes']}\n"
-            f"train {len(data['train']['labels'])} | val {len(data['val']['labels'])} | "
-            f"test {len(data['test']['labels'])}\n"
+            f"train {len(data['train']['labels'])} | val {len(data['val']['labels'])}{test_count}\n"
             f"val tokens unknown to vocab: {oov:.1%} | train sentences that fill max_len (maybe cut): {cut:.1%}")
 
 

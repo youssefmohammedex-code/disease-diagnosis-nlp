@@ -23,16 +23,17 @@ RESULTS = ROOT / "results"
 LABELS = ROOT / "data" / "processed" / "labels.json"
 
 
-def label_names():
-    if LABELS.exists():
-        m = json.loads(LABELS.read_text())
+def label_names(path=None):
+    path = LABELS if path is None else Path(path)
+    if path.exists():
+        m = json.loads(path.read_text(encoding="utf-8"))
         return [m[str(i)] for i in range(len(m))]
     return None
 
 
-def evaluate(model_name, y_true, y_pred, notes=""):
+def evaluate(model_name, y_true, y_pred, notes="", labels_path=None):
     RESULTS.mkdir(exist_ok=True)
-    names = label_names()
+    names = label_names(labels_path)
 
     acc = accuracy_score(y_true, y_pred)
     p, r, f1, _ = precision_recall_fscore_support(y_true, y_pred, average="macro", zero_division=0)
