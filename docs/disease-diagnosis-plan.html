@@ -73,14 +73,29 @@ td:first-child{font-weight:600;white-space:nowrap}
 <body>
 <header class="band"><div class="wrap">
 <h1>Disease Diagnosis from Symptoms: team plan for 3 members</h1>
-<p class="lead">The task is to classify a patient's free-text symptom description into one of <b>24 diseases</b>. Each member owns one model family, so everyone has implementation work to show and explain. Everyone uses the same data split and evaluation script, so the results can be compared fairly. Submission is due <span class="dl">7 January 2027</span>.</p>
-<nav class="tabs scroll"><a href="#rota">Timeline</a><a href="#members">Tasks per member</a><a href="#shared">Shared rules</a><a href="#grading">Grading coverage</a></nav>
+<p class="lead">The task is to classify a patient's free-text symptom description into one of <b>24 diseases</b>. Each member owns one model family, so everyone has implementation work to show and explain. Everyone uses the same data split and evaluation script, so the results can be compared fairly. As the TA requires, the project applies <b>all five techniques: HMM, RNN, LSTM, GRU and Transformer</b>. Submission is due <span class="dl">7 January 2027</span>.</p>
+<nav class="tabs scroll"><a href="#techniques">Five techniques</a><a href="#rota">Timeline</a><a href="#members">Tasks per member</a><a href="#shared">Shared rules</a><a href="#grading">Grading coverage</a></nav>
 </div></header>
 
 <section class="band" id="rota" style="padding-top:0"><div class="wrap">
 <h2>Five weeks, three lanes</h2>
 <div class="scroll"><div class="rota" id="rotaGrid"></div></div>
 <p class="note">Weeks start on Thursday 3 Dec. The last week is kept for writing, slides and rehearsal. Please don't let model work spill into it.</p>
+</div></section>
+
+<section class="band" id="techniques"><div class="wrap">
+<h2>All five required techniques, each with an owner</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Technique</th><th>How we use it</th><th>Owner</th><th>Score in results.csv by</th></tr></thead>
+<tbody>
+<tr><td>HMM</td><td>One categorical HMM per disease (hmmlearn), trained on that disease's word sequences. A new sentence gets the disease whose HMM gives it the highest log-likelihood. Expect the lowest score, which is a fair classical-vs-neural comparison.</td><td>Member A</td><td>23 Dec</td></tr>
+<tr><td>RNN</td><td>Plain <code>nn.RNN</code> classifier. It's the same model class as the LSTM and GRU, with the cell type as a setting, so it shows why gates help on longer sentences.</td><td>Member B</td><td>30 Dec</td></tr>
+<tr><td>LSTM</td><td>LSTM and Bidirectional LSTM, with random vs. GloVe embeddings.</td><td>Member B</td><td>30 Dec</td></tr>
+<tr><td>GRU</td><td>GRU classifier, compared with the LSTM on speed and accuracy.</td><td>Member B</td><td>30 Dec</td></tr>
+<tr><td>Transformer</td><td>Fine-tuned DistilBERT vs. Bio_ClinicalBERT, keeping the better one.</td><td>Member C</td><td>30 Dec</td></tr>
+</tbody>
+</table></div>
+<p class="note">The TF-IDF + Logistic Regression baseline stays as an extra reference point. It doesn't count as one of the five.</p>
 </div></section>
 
 <section class="band" id="members"><div class="wrap">
@@ -99,14 +114,14 @@ td:first-child{font-weight:600;white-space:nowrap}
 <li><b>No plagiarism</b>Plagiarised sections get zero marks. Write your own code and text, and cite the dataset, GloVe, BERT and any tutorial you adapted. Member B runs a final similarity check on the report.</li>
 <li><b>Weekly 30-minute sync</b>Each member reports what is done, what is blocked and next week's target. Move a task early if someone falls behind.</li>
 <li><b>Medical disclaimer</b>The demo and report must say this is an educational project and not a medical tool.</li>
-<li><b>Free GPU</b>Use Google Colab or Kaggle notebooks. The LSTM models train on CPU in minutes, and DistilBERT takes about 5–10 min on a T4.</li>
+<li><b>Free GPU</b>Use Google Colab or Kaggle notebooks. The HMM and the RNN/LSTM/GRU models train on CPU in minutes, and DistilBERT takes about 5–10 min on a T4.</li>
 </ul>
 </div></section>
 
 <section class="band" id="grading"><div class="wrap">
 <h2>Every grading component has an owner</h2>
 <div class="scroll"><table class="stack">
-<thead><tr><th>Component</th><th>Member A: Data &amp; evaluation</th><th>Member B: RNN models</th><th>Member C: Transformer &amp; demo</th></tr></thead>
+<thead><tr><th>Component</th><th>Member A: Data, evaluation &amp; HMM</th><th>Member B: Recurrent models</th><th>Member C: Transformer &amp; demo</th></tr></thead>
 <tbody id="grid"></tbody>
 </table></div>
 <p class="note">Lead = owns the final version. Everyone writes the report section and presents the slides for their own work.</p>
@@ -116,8 +131,8 @@ td:first-child{font-weight:600;white-space:nowrap}
 {
 const weeks=[["Week 1","3–9 Dec"],["Week 2","10–16 Dec"],["Week 3","17–23 Dec"],["Week 4","24–30 Dec"],["Week 5","31 Dec–6 Jan"]];
 const lanes=[
- ["A","Member A","--a",[["Download data, EDA, cleaning"],["Train/test split, evaluate.py, TF-IDF baseline"],["Error analysis on baseline"],["Comparison table, charts, error analysis of best model"],["Assemble report, intro + data sections"]]],
- ["B","Member B","--b",[["Read on LSTM/GRU, set up tokenizer + GloVe"],["LSTM model trained"],["BiLSTM + GRU, tuning"],["Final RNN runs, curves, confusion matrices"],["RNN report section, plagiarism check, references"]]],
+ ["A","Member A","--a",[["Download data, EDA, cleaning"],["Train/test split, evaluate.py, TF-IDF baseline, start HMM"],["HMM per disease scored by 23 Dec; baseline error analysis"],["Comparison table, charts, error analysis of best model"],["Assemble report, intro + data sections"]]],
+ ["B","Member B","--b",[["Read on RNN/LSTM/GRU, set up tokenizer + GloVe"],["LSTM model trained"],["Plain RNN, BiLSTM + GRU, tuning"],["Final RNN runs, curves, confusion matrices"],["RNN report section, plagiarism check, references"]]],
  ["C","Member C","--c",[["Read on BERT fine-tuning, Colab setup"],["DistilBERT first run"],["Tune / try BioClinicalBERT"],["Gradio demo with best model, robustness test set"],["Slides, transformer + demo sections"]]],
  ["All","Whole team","--ink",[["Agree scope, repo created"],["Sync: split frozen"],["Sync: first scores"],["Pick best model"],["Rehearse, submit"]]]
 ];
@@ -131,15 +146,16 @@ h+='<div class="flagpad"></div><div class="flag">Submit · 7 Jan 2027</div>';
 g.innerHTML=h;
 
 const members=[
- {k:"A",name:"Member A: Data & evaluation lead",role:"Owns the data pipeline, the shared evaluation script, the baseline, and the final report.",groups:[
+ {k:"A",name:"Member A: Data, evaluation & HMM",role:"Owns the data pipeline, the shared evaluation script, the baseline, the HMM, and the final report.",groups:[
   ["Data",["Download Symptom2Disease from Kaggle, check for duplicates and empty rows","EDA: class counts, text-length histogram, top words per disease, word clouds","Preprocessing: lowercase, remove punctuation and stopwords, lemmatize (NLTK/spaCy); keep a raw-text copy for BERT","Encode labels and save the stratified 80/20 split with seed 42 (train.csv / test.csv)"]],
   ["Testing",["Write evaluate.py: accuracy, macro P/R/F1, classification report, confusion-matrix heatmap","Baseline: TF-IDF + Logistic Regression (gives a reference score for the neural models)","Final comparison table and bar chart of all models","Error analysis: which diseases get confused with each other, and why (shared symptoms)"]],
-  ["Documentation",["Report: abstract, introduction, dataset, preprocessing, results, conclusion","Assemble the report and keep the formatting consistent"]]
+  ["Documentation",["Report: abstract, introduction, dataset, preprocessing, results, conclusion","Assemble the report and keep the formatting consistent","HMM theory section: hidden states, transition and emission probabilities, how the likelihood picks a disease"]],
+  ["HMM",["Add hmmlearn to requirements.txt and create src/train_hmm.py on an hmm branch","Map words to ids from the training split only (unseen words become <unk>)","Train one CategoricalHMM per disease; try 2–8 hidden states and pick on a validation slice","Classify by the highest log-likelihood across the 24 models; score with evaluate(\"HMM\", …) by 23 Dec","Add a test that trains the HMMs on the synthetic test data without crashing"]]
  ]},
- {k:"B",name:"Member B: RNN models",role:"Owns the sequence models the course asks for: LSTM, BiLSTM and GRU.",groups:[
-  ["Implementation",["Keras/PyTorch tokenizer, padding (choose max length from the EDA)","Embedding layer: random init vs pretrained GloVe 100d","Model 1: LSTM → Dense softmax (24 classes)","Model 2: Bidirectional LSTM with dropout","Model 3: GRU, then compare speed and accuracy against the LSTM"]],
+ {k:"B",name:"Member B: Recurrent models",role:"Owns the recurrent models the course asks for: plain RNN, LSTM, BiLSTM and GRU.",groups:[
+  ["Implementation",["Keras/PyTorch tokenizer, padding (choose max length from the EDA)","Embedding layer: random init vs pretrained GloVe 100d","Model 1: LSTM → Dense softmax (24 classes)","Model 2: Bidirectional LSTM with dropout","Model 3: GRU, then compare speed and accuracy against the LSTM","Model 0: plain RNN (nn.RNN): same model class with the cell type as a setting, to show what the gates add"]],
   ["Testing",["Early stopping on a validation slice of train.csv","Tune embedding size, units, dropout and learning rate; log every run","Accuracy/loss curves and confusion matrix for each model through evaluate.py"]],
-  ["Documentation",["Report: RNN/LSTM/GRU theory (in your own words) and architecture diagrams","Run a plagiarism/similarity check on the full report and fix flagged parts","Collect references (dataset, GloVe, papers, libraries)"]]
+  ["Documentation",["Report: RNN/LSTM/GRU theory (in your own words), why gates fix the plain RNN's vanishing gradient, and architecture diagrams","Run a plagiarism/similarity check on the full report and fix flagged parts","Collect references (dataset, GloVe, papers, libraries)"]]
  ]},
  {k:"C",name:"Member C: Transformer & demo",role:"Owns the strongest model and the live demo used in the presentation.",groups:[
   ["Implementation",["Fine-tune DistilBERT (Hugging Face Trainer) on the raw text","Try a medical model (Bio_ClinicalBERT) and keep whichever scores higher","Save the best model and tokenizer to models/"]],
@@ -155,10 +171,10 @@ document.getElementById('cols').addEventListener('change',e=>{const i=e.target;i
 prog();
 
 const grid=[
- ["Implementation","Preprocessing pipeline, TF-IDF baseline","Lead: LSTM, BiLSTM, GRU","Lead: DistilBERT / BioClinicalBERT, Gradio demo"],
+ ["Implementation","Preprocessing pipeline, TF-IDF baseline, Lead: HMM","Lead: RNN, LSTM, BiLSTM, GRU","Lead: DistilBERT / BioClinicalBERT, Gradio demo"],
  ["Testing","Lead: evaluate.py, comparison, error analysis","Tuning, curves, per-model confusion matrices","Robustness test set, top-3 accuracy"],
- ["Documentation","Lead: assembles report; intro, data, results","RNN theory section, references, plagiarism check","Transformer section, demo section"],
- ["Presentation","Problem, data, results slides","RNN slides","Lead: deck, live demo, backup video"]
+ ["Documentation","Lead: assembles report; intro, data, HMM, results","RNN / LSTM / GRU theory, references, plagiarism check","Transformer section, demo section"],
+ ["Presentation","Problem, data, HMM, results slides","RNN / LSTM / GRU slides","Lead: deck, live demo, backup video"]
 ];
 document.getElementById('grid').innerHTML=grid.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
 }
