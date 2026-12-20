@@ -9,7 +9,7 @@ The TA asked every project to apply **all five** of these. Each one has an owner
 
 | Technique | How we use it | Owner | Script |
 |---|---|---|---|
-| **HMM** | One `CategoricalHMM` per disease, trained on that disease's word sequences. A sentence gets the disease whose HMM gives it the highest log-likelihood | Member A | `src/train_hmm.py` (to add) |
+| **HMM** | One `CategoricalHMM` per disease, trained on that disease's word sequences. A sentence gets the disease whose HMM gives it the highest log-likelihood | Member A | `src/train_hmm.py` |
 | **RNN** | Plain `nn.RNN` classifier, the same model class as the LSTM/GRU with the cell type as a setting | Member B | `src/train_rnn.py` |
 | **LSTM** | LSTM and Bidirectional LSTM, with random vs. GloVe embeddings | Member B | `src/train_rnn.py` |
 | **GRU** | GRU classifier, compared with the LSTM on speed and accuracy | Member B | `src/train_rnn.py` |
@@ -47,16 +47,17 @@ pip install -r requirements.txt
 
 ```bash
 python src/preprocess.py      # cleans data, writes data/processed/train.csv and test.csv (seed 42)
-python src/baseline.py        # TF-IDF + Logistic Regression baseline
-python src/train_hmm.py       # one HMM per disease, needs hmmlearn (Member A, to add)
+python src/eda.py             # data audit, class balance, text lengths and word clouds
+python src/baseline.py        # score TF-IDF + Logistic Regression on the frozen test split
+python src/train_hmm.py       # tune and save one categorical HMM per disease (Member A)
 python src/train_rnn.py       # Validate plain RNN, LSTM, BiLSTM and GRU (Member B)
 python src/train_transformer.py   # Compare DistilBERT and Bio_ClinicalBERT (Member C)
 python app/app.py             # Gradio demo                 (Member C)
 ```
 
-See the [recurrent model guide](report/rnn.md) for tuning, the GloVe comparison and the official test run. The [transformer and demo guide](docs/transformer.md) covers transformer model selection, official testing and robustness scoring.
+See the [Member A workflow](docs/member-a.md) for data checks, HMM scoring and the final comparison. The [team report](report/final_report.md) brings the results together. The [recurrent model guide](report/rnn.md) and the [transformer and demo guide](docs/transformer.md) give the model-specific commands.
 
-Every model is scored with `src/evaluate.py`. It writes a confusion matrix to `results/` and appends a row to `results/results.csv`.
+Every model is scored with `src/evaluate.py`. It writes a confusion-matrix image and CSV, a per-class report CSV, and a row in `results/results.csv`.
 
 ## Tests (must pass before a PR can merge)
 
@@ -71,7 +72,7 @@ pytest
 What's checked:
 - `preprocess.py`: text cleaning, the split is stratified, has no train/test overlap, and gives the same result every run
 - `evaluate.py`: metrics are correct, the confusion matrix image and `results.csv` are written
-- `baseline.py` and `train_rnn.py`: run end to end on synthetic data
+- `baseline.py`, `train_hmm.py`, and `train_rnn.py`: run end to end on synthetic data
 - Repo hygiene: no datasets, model weights or files over 5 MB are committed, and `tests/robustness_set.csv` keeps its format
 - All Python files compile
 
