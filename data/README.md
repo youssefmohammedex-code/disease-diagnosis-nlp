@@ -18,5 +18,6 @@ The file has two useful columns: `label` (the disease name) and `text` (the symp
 
 Each file has these columns: `text` (raw, used by BERT), `clean_text` (cleaned, used by the baseline and RNNs) and `label` (an integer id).
 
-The raw and processed CSVs are git-ignored. Each member downloads the dataset and runs `preprocess.py` locally.
-Because of the fixed seed, everyone gets exactly the same split.
+The raw and processed CSVs are git-ignored. Use Member A's frozen files for the official run. Local runs of `preprocess.py` can reproduce the split with the same raw input, preprocessing configuration and dependency versions.
+
+`python src/eda.py` reports duplicate and empty rows, class counts, training text lengths, frequent words by label, and word clouds. `python src/baseline.py --compare-lemmatization` compares the frozen cleaning with WordNet on a validation slice of `train.csv`. See the [Member A workflow](../docs/member-a.md).

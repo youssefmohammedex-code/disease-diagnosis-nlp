@@ -2,6 +2,7 @@
 
 Owner: Member A. Run once:  python src/preprocess.py
 """
+import argparse
 import json
 import re
 from pathlib import Path
@@ -34,22 +35,45 @@ STOPWORDS = load_stopwords()
 KEEP = {"no", "not", "nor", "very", "too", "few", "more", "most", "against", "off", "up", "down", "after", "before"}
 
 
-def clean(text: str) -> str:
-    # TODO (Member A): try adding lemmatization and compare the baseline score with and without it
+def clean(text: str, lemmatizer=None) -> str:
     text = text.lower()
     text = re.sub(r"[^a-z\s]", " ", text)
     tokens = [t for t in text.split() if t not in STOPWORDS or t in KEEP]
+    if lemmatizer is not None:
+        tokens = [t if t in KEEP else lemmatizer.lemmatize(lemmatizer.lemmatize(t), pos="v") for t in tokens]
     return " ".join(tokens)
 
 
-def main():
-    if not RAW.exists():
-        raise SystemExit(f"Dataset not found at {RAW}. See data/README.md.")
+def load_lemmatizer():
+    from nltk.stem import WordNetLemmatizer
 
-    df = pd.read_csv(RAW)
-    df = df[["label", "text"]].dropna().drop_duplicates(subset="text").reset_index(drop=True)
-    df["text"] = df["text"].str.strip()
-    df["clean_text"] = df["text"].apply(clean)
+    lemmatizer = WordNetLemmatizer()
+    try:
+        lemmatizer.lemmatize("words")
+    except LookupError:
+        raise SystemExit("WordNet is required. Run python -m nltk.downloader wordnet.") from None
+    return lemmatizer
+
+
+def read_dataset(path):
+    if not path.is_file():
+        raise SystemExit(f"Dataset not found at {path}. See data/README.md.")
+    rows = pd.read_csv(path, keep_default_na=False, usecols=["label", "text"], dtype=str)
+    rows["label"] = rows["label"].str.strip()
+    rows["text"] = rows["text"].str.strip()
+    valid = rows[(rows["text"] != "") & (rows["label"] != "")]
+    clean_rows = valid.drop_duplicates(subset="text").reset_index(drop=True)
+    quality = {"raw_rows": len(rows), "empty_rows": len(rows) - len(valid),
+               "duplicate_rows": len(valid) - len(clean_rows), "unique_rows": len(clean_rows),
+               "conflicting_duplicate_texts": int((valid.groupby("text")["label"].nunique() > 1).sum())}
+    return clean_rows, quality
+
+
+def main(raw=None, out=None, lemmatize=False):
+    out = OUT if out is None else out
+    df, quality = read_dataset(RAW if raw is None else raw)
+    lemmatizer = load_lemmatizer() if lemmatize else None
+    df["clean_text"] = df["text"].map(lambda text: clean(text, lemmatizer))
 
     names = sorted(df["label"].unique())
     to_id = {n: i for i, n in enumerate(names)}
@@ -57,14 +81,22 @@ def main():
 
     train, test = train_test_split(df, test_size=TEST_SIZE, stratify=df["label"], random_state=SEED)
 
-    OUT.mkdir(parents=True, exist_ok=True)
+    out.mkdir(parents=True, exist_ok=True)
     cols = ["text", "clean_text", "label"]
-    train[cols].to_csv(OUT / "train.csv", index=False)
-    test[cols].to_csv(OUT / "test.csv", index=False)
-    (OUT / "labels.json").write_text(json.dumps({i: n for n, i in to_id.items()}, indent=2))
+    train[cols].to_csv(out / "train.csv", index=False)
+    test[cols].to_csv(out / "test.csv", index=False)
+    (out / "labels.json").write_text(json.dumps({i: n for n, i in to_id.items()}, indent=2), encoding="utf-8")
 
+    print(f"Dataset checks: {quality}")
     print(f"{len(df)} rows, {len(names)} classes -> train {len(train)}, test {len(test)}")
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--raw", type=Path, default=RAW)
+    parser.add_argument("--output-dir", type=Path, default=OUT)
+    parser.add_argument("--lemmatize", action="store_true", help="write an experimental cleaned split")
+    args = parser.parse_args()
+    if args.lemmatize and args.output_dir.resolve() == OUT.resolve():
+        parser.error("--lemmatize requires a separate --output-dir")
+    main(args.raw, args.output_dir, args.lemmatize)

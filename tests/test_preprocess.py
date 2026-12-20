@@ -74,3 +74,12 @@ def test_missing_dataset_gives_clear_error(tmp_path, monkeypatch):
     monkeypatch.setattr(preprocess, "RAW", tmp_path / "nope.csv")
     with pytest.raises(SystemExit, match="data/README.md"):
         preprocess.main()
+
+
+def test_raw_dataset_audit_trims_before_deduplication(tmp_path):
+    path = tmp_path / "raw.csv"
+    path.write_text("label,text\nA,cough\nA, cough \nB,cough\nB,   \n,headache\n", encoding="utf-8")
+    rows, quality = preprocess.read_dataset(path)
+    assert rows.to_dict("records") == [{"label": "A", "text": "cough"}]
+    assert quality == {"raw_rows": 5, "empty_rows": 2, "duplicate_rows": 2,
+                       "unique_rows": 1, "conflicting_duplicate_texts": 1}
