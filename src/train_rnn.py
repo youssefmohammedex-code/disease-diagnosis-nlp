@@ -263,7 +263,8 @@ def main():
     parser.add_argument("--max-len", type=int, help="default: 95th percentile of training lengths")
     parser.add_argument("--min-freq", type=int, default=1)
     parser.add_argument("--glove", type=Path, help="100-dimensional GloVe vectors (.txt or .gz)")
-    parser.add_argument("--epochs", type=int, default=30)
+    parser.add_argument("--epochs", type=int, default=100,
+                        help="upper limit; early stopping normally ends training well before it")
     parser.add_argument("--patience", type=int, default=5)
     parser.add_argument("--threads", type=int, default=2, help="PyTorch CPU threads")
     parser.add_argument("--tune", action="store_true", help="try additional validation configurations")
