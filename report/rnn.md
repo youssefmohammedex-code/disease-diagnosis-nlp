@@ -35,6 +35,33 @@ This command trains five variants and leaves the test file unopened. It uses Ada
 
 The run writes all validation trials to `models/rnn/runs.csv` and the selected settings to `models/rnn/selected.csv`. It also saves each selected checkpoint and its training and validation curves in the same directory. Use a fresh `--output-dir` for each later experiment. Without `--glove`, the command trains the four randomly initialized variants.
 
+## Repeat the selected settings with several seeds
+
+One run depends partly on luck: the seed sets the initial weights, the dropout and the batch order. With 139 validation descriptions, a single description is worth about 0.7 points of accuracy. Add `--seeds` to retrain each selected configuration with several seeds:
+
+```sh
+python src/train_rnn.py --glove models/glove.6B.100d.txt --tune --seeds 42 43 44 45 46 --output-dir models/rnn-seeds
+```
+
+`seed_runs.csv` lists every run and `seed_summary.csv` gives the mean and sample standard deviation per model. The data split is the same for every seed, so the spread covers training randomness only. All these scores are validation scores and the test file stays unopened. The checkpoint saved for the test is always the seed 42 run, never the best seed.
+
+Validation results over seeds 42 to 46, using the same CSV mirror and GloVe vectors as the single-run results below:
+
+| Variant | Hidden size | Macro F1 (mean ± std) | Accuracy (mean ± std) | Macro F1 range |
+|---|---:|---:|---:|---:|
+| LSTM (GloVe) | 128 | 94.5% ± 1.6 | 94.4% ± 1.6 | 92.5–96.4% |
+| BiLSTM | 128 | 93.9% ± 0.5 | 93.7% ± 0.6 | 93.3–94.5% |
+| LSTM (random) | 128 | 89.3% ± 2.3 | 89.2% ± 2.2 | 85.5–91.5% |
+| GRU | 64 | 88.1% ± 2.2 | 87.9% ± 2.5 | 84.1–89.5% |
+| Plain RNN | 128 | 70.7% ± 3.5 | 71.5% ± 3.7 | 65.2–74.6% |
+
+- The GloVe LSTM and the BiLSTM are effectively tied, and the BiLSTM varies least between seeds.
+- GloVe beat the random LSTM on all five seeds, by 5.2 points of macro F1 on average.
+- The gap between the random LSTM and the GRU is smaller than their spread, so these runs do not rank them.
+- The plain RNN is far behind the gated models. Two of its five runs reached the 30-epoch limit with their best epoch at 28, so more epochs could narrow the gap.
+
+The settings were selected on seed 42 with the same validation descriptions, so these scores are slightly optimistic. In this run the GloVe LSTM scored 92.35% at the reference settings with seed 42, against the 94.58% reported below. The cause of that difference is not known. The other four variants reproduced their selected validation scores.
+
 ## Evaluate once on the shared test split
 
 After the team selects the final run, point this command at its checkpoint directory. The shared evaluator writes accuracy, macro precision, recall and F1 to `results/results.csv` and saves a confusion matrix for each model. The command skips model names already recorded in that CSV.

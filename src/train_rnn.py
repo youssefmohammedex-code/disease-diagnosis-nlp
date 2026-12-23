@@ -82,9 +82,10 @@ def build_model(variant, vocab_size, num_classes, config, embeddings=None):
                                config["hidden_size"], config["dropout"], embeddings)
 
 
-def fit(variant, config, data, args, device, embeddings=None):
-    torch.manual_seed(SEED)
-    loaders = make_loaders(data, batch_size=args.batch_size)
+def fit(variant, config, data, args, device, embeddings=None, seed=SEED):
+    # The seed changes the initial weights, dropout and batch order. The data split stays fixed.
+    torch.manual_seed(seed)
+    loaders = make_loaders(data, batch_size=args.batch_size, seed=seed)
     model = build_model(variant, len(data["vocab"]), data["num_classes"], config, embeddings).to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=config["lr"])
     classes = list(range(data["num_classes"]))
@@ -129,6 +130,28 @@ def plot_curves(path, history, best_epoch, model_name):
     fig.suptitle(model_name)
     fig.savefig(path, dpi=150)
     plt.close(fig)
+
+
+def run_seeds(variant, config, data, args, device, embeddings=None):
+    """Retrain one selected configuration with every seed and summarize its validation scores."""
+    model_name = VARIANTS[variant][0]
+    scores = []
+    for seed in args.seeds:
+        _, history, best_epoch, seconds = fit(variant, config, data, args, device, embeddings, seed)
+        metrics = history[best_epoch - 1]
+        scores.append((metrics["val_macro_f1"], metrics["val_accuracy"], seconds / len(history)))
+        append_row(args.output_dir / "seed_runs.csv", {
+            "model": model_name, "seed": seed, **config, "epochs_run": len(history),
+            "best_epoch": best_epoch, "val_macro_f1": metrics["val_macro_f1"],
+            "val_accuracy": metrics["val_accuracy"], "seconds_per_epoch": round(scores[-1][2], 3)})
+    mean, spread = np.mean(scores, axis=0), np.std(scores, axis=0, ddof=1)
+    append_row(args.output_dir / "seed_summary.csv", {
+        "model": model_name, "seeds": " ".join(map(str, args.seeds)),
+        "val_macro_f1_mean": mean[0], "val_macro_f1_std": spread[0],
+        "val_accuracy_mean": mean[1], "val_accuracy_std": spread[1],
+        "seconds_per_epoch_mean": round(mean[2], 3)})
+    print(f"{model_name} over {len(scores)} seeds: val F1 {mean[0]:.4f} +/- {spread[0]:.4f}, "
+          f"accuracy {mean[1]:.4f} +/- {spread[1]:.4f}", flush=True)
 
 
 def train(args, device):
@@ -188,6 +211,10 @@ def train(args, device):
         staging.replace(path)
         plot_curves(args.output_dir / f"curves_{variant}.png", history, row["best_epoch"], model_name)
         append_row(selection_path, {"variant": variant, **row})
+        if args.seeds:
+            # The saved checkpoint stays the SEED run, so a lucky seed is never picked for the test.
+            run_seeds(variant, {key: row[key] for key in DEFAULT_CONFIG}, data, args, device,
+                      embeddings if variant == "lstm_glove" else None)
     (args.output_dir / "training_complete").touch()
 
 
@@ -240,12 +267,18 @@ def main():
     parser.add_argument("--patience", type=int, default=5)
     parser.add_argument("--threads", type=int, default=2, help="PyTorch CPU threads")
     parser.add_argument("--tune", action="store_true", help="try additional validation configurations")
+    parser.add_argument("--seeds", type=int, nargs="+", metavar="SEED",
+                        help="also retrain each selected configuration with these seeds")
     parser.add_argument("--evaluate-test", action="store_true", help="score saved final checkpoints once")
     args = parser.parse_args()
     if min(args.batch_size, args.min_freq, args.epochs, args.patience, args.threads) < 1:
         parser.error("batch size, minimum frequency, epochs, patience and threads must be positive")
     if args.max_len is not None and args.max_len < 1:
         parser.error("maximum length must be positive")
+    if args.seeds and (len(args.seeds) < 2 or len(set(args.seeds)) != len(args.seeds) or min(args.seeds) < 0):
+        parser.error("--seeds needs at least two different non-negative seeds")
+    if args.seeds and args.evaluate_test:
+        parser.error("--seeds is a training option and can't be combined with --evaluate-test")
 
     torch.set_num_threads(args.threads)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
