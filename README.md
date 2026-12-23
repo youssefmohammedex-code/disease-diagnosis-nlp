@@ -20,6 +20,8 @@ All of them use the same split and are scored by `evaluate.py`, so they land sid
 
 **Deadline:** 7 January 2027
 
+**New here?** Read the [working guidelines](docs/working-guidelines.md) before you train or score a model.
+
 ## Team
 
 | Member | Role | Owns |
@@ -34,6 +36,8 @@ The full task plan and timeline are in [`docs/disease-diagnosis-plan.html`](docs
 
 We use the Symptom2Disease dataset from Kaggle: about 1,200 symptom descriptions, 24 diseases, 50 per class.
 See [`data/README.md`](data/README.md) for how to download it. The raw data is **not** committed to the repo.
+
+After removing repeated descriptions, 1,153 remain. The official split is **922 for training and 231 for testing** (stratified, seed 42). Before you train, [check that your files match it](docs/working-guidelines.md#check-your-files-first).
 
 ## Setup
 
@@ -80,7 +84,7 @@ When you add a model, add a test for it in `tests/` (for example, it trains for 
 
 ## Team rules
 
-1. **One split.** Nobody re-splits the data. Everyone uses `data/processed/train.csv` and `test.csv`.
+1. **One split.** Nobody re-splits the data. Everyone uses `data/processed/train.csv` and `test.csv`, and [checks them](docs/working-guidelines.md#check-your-files-first) before training.
 2. **One evaluation script.** Every model's final score comes from `evaluate.py`.
 3. **The test set is locked.** Tune on a validation slice of `train.csv`, and run on `test.csv` once per final model.
 4. **Branches.** Work on your own branch (`data`, `hmm`, `rnn`, `transformer`) and open a pull request into `main`.
@@ -98,5 +102,5 @@ results/         metrics CSV and confusion-matrix images
 app/             Gradio demo
 tests/           robustness test set written by the team
 report/          final report and references
-docs/            project plan
+docs/            project plan, working guidelines and model guides
 ```
