@@ -58,9 +58,21 @@ Validation results over seeds 42 to 46, using the same CSV mirror and GloVe vect
 - The GloVe LSTM and the BiLSTM are effectively tied, and the BiLSTM varies least between seeds.
 - GloVe beat the random LSTM on all five seeds, by 5.2 points of macro F1 on average.
 - The gap between the random LSTM and the GRU is smaller than their spread, so these runs do not rank them.
-- The plain RNN is far behind the gated models. Two of its five runs reached the 30-epoch limit with their best epoch at 28, so more epochs could narrow the gap.
+- The plain RNN is far behind the gated models, and longer training does not close the gap (see below).
 
 The settings were selected on seed 42 with the same validation descriptions, so these scores are slightly optimistic. In this run the GloVe LSTM scored 92.35% at the reference settings with seed 42, against the 94.58% reported below. The cause of that difference is not known. The other four variants reproduced their selected validation scores.
+
+### Does the plain RNN need more epochs?
+
+The table above used a limit of 30 epochs, and two of the five plain RNN runs reached it. We repeated the plain RNN tuning and seed runs with a limit of 100 epochs. Patience is the number of epochs without improvement before training stops.
+
+| Epoch limit | Patience | Macro F1 (mean ± std) | Accuracy (mean ± std) | Longest run |
+|---:|---:|---:|---:|---:|
+| 30 | 5 | 70.7% ± 3.5 | 71.5% ± 3.7 | 30 epochs |
+| 100 | 5 | 70.7% ± 3.5 | 71.5% ± 3.7 | 33 epochs |
+| 100 | 10 | 72.5% ± 2.3 | 73.0% ± 2.8 | 64 epochs |
+
+Raising the limit alone changed no score, because early stopping ended every run by epoch 33 at the same best epoch. Doubling the patience as well added 1.8 points of macro F1 on average, mostly from seed 44, which had stopped at epoch 14. That is within the spread between seeds. The plain RNN stays more than 15 points behind the GRU, which used a patience of 5. The default limit is now 100 epochs and the default patience is still 5 for every model.
 
 ## Evaluate once on the shared test split
 
