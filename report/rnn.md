@@ -74,6 +74,30 @@ The table above used a limit of 30 epochs, and two of the five plain RNN runs re
 
 Raising the limit alone changed no score, because early stopping ended every run by epoch 33 at the same best epoch. Doubling the patience as well added 1.8 points of macro F1 on average, mostly from seed 44, which had stopped at epoch 14. That is within the spread between seeds. The plain RNN stays more than 15 points behind the GRU, which used a patience of 5. The default limit is now 100 epochs and the default patience is still 5 for every model.
 
+## Do the gates help more on long descriptions?
+
+If the plain RNN lost information over many steps, the lead of the gated models should grow with description length. We tested this with 5-fold cross-validation on the training file and three seeds (42 to 44), because the validation slice has only 41 long descriptions. Every one of the 922 training descriptions was predicted by models that had not seen it. All models used hidden size 128, dropout 0.3 and learning rate 0.003. The three groups split the descriptions by their number of cleaned words.
+
+```sh
+python src/compare_lengths.py --glove models/glove.6B.100d.txt --workers 6
+```
+
+| Variant | Short (3–14 words) | Medium (15–17) | Long (18–26) | Lead over plain RNN, short → long |
+|---|---:|---:|---:|---:|
+| LSTM (GloVe) | 89.0% | 91.5% | 93.4% | 32.3 → 23.7 points |
+| BiLSTM | 86.2% | 88.9% | 92.8% | 29.6 → 23.0 points |
+| LSTM (random) | 83.3% | 85.3% | 89.2% | 26.7 → 19.4 points |
+| GRU | 80.6% | 86.5% | 89.0% | 23.9 → 19.2 points |
+| Plain RNN | 56.7% | 66.1% | 69.8% | |
+
+![Cross-validated accuracy for short, medium and long descriptions](figures/rnn_accuracy_by_length.png)
+
+The lead did not grow. Every model, the plain RNN included, was more accurate on long descriptions, and the gated models led by at least 19 points in every group.
+
+The groups also contain different mixes of diseases. When the 22 diseases found in both the short and the long group count equally, length makes little difference: the plain RNN scores 62.5% on short and 63.3% on long descriptions, and the lead of the gated models changes by less than 3 points in either direction.
+
+So the gated models are clearly better on this dataset, but these results do not show that long descriptions are the reason. The longest description has only 26 cleaned words, and the models read at most about 22 of them, so this dataset cannot test how the plain RNN behaves on much longer text.
+
 ## Evaluate once on the shared test split
 
 After the team selects the final run, point this command at its checkpoint directory. The shared evaluator writes accuracy, macro precision, recall and F1 to `results/results.csv` and saves a confusion matrix for each model. The command skips model names already recorded in that CSV.
