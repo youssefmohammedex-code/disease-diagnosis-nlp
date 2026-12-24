@@ -1,0 +1,17 @@
+{
+  "model": "DistilBERT",
+  "checkpoint_seed": 42,
+  "dataset": "tests/robustness_set.csv",
+  "provenance": "AI-generated (ChatGPT)",
+  "examples": 30,
+  "labels_covered": 24,
+  "dataset_sha256": "67584ea6d47937b3aac64e49891d108b50e16df58058afb88db628b08312a746",
+  "top_1": {
+    "correct": 12,
+    "accuracy": 0.4
+  },
+  "top_3": {
+    "correct": 18,
+    "accuracy": 0.6
+  }
+}

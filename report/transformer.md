@@ -34,12 +34,12 @@ The model predicted gastroesophageal reflux disease for 7 of 10 peptic ulcer dis
 ## Demo and robustness
 
 The Gradio app can load the chosen transformer and rank the top three dataset
-labels by softmax score. On the 30 [AI-drafted fictional prompts](../tests/robustness_draft.csv),
+labels by softmax score. On the 30 [AI-written fictional prompts](../tests/robustness_set.csv),
 top-1 accuracy was **12/30 (40.0%)** and top-3 was **18/30 (60.0%)**.
 The prompts cover all 24 labels and have zero exact text matches in
-Symptom2Disease. The scores describe this preliminary fixture. The
-[team-authored set](../tests/robustness_set.csv) still needs independently written
-examples before its score can be reported.
+Symptom2Disease. The [run record](../results/robustness_distilbert.json) captures
+the scores and the input file hash. The project plan separately calls for
+independently team-written examples.
 
 The classifier can only choose among the dataset labels. Its softmax scores
 describe model ranking. This is an educational project and must never guide

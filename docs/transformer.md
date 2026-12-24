@@ -23,14 +23,14 @@ Run these commands from the repository root. A Colab or Kaggle GPU is suitable f
 
 ## Robustness and live demo
 
-Add the team's 30 independently written inputs to `tests/robustness_set.csv`. Include short descriptions and typos. Use disease names exactly as they appear in the shared labels, and record the author in `written_by`. Keep these examples separate from training and model selection.
+The default scorer reads `tests/robustness_set.csv`, which contains 30 AI-written fictional prompts with short descriptions, typos, and coverage of all 24 dataset labels. The `written_by` field records their source. Keep robustness examples separate from training and model selection.
 
 ```sh
 python -m app.robustness
 python app/app.py
 ```
 
-For a repeatable preliminary check while the team writes its own examples, run `python -m app.robustness --csv tests/robustness_draft.csv`. The draft CSV identifies its 30 AI-assisted examples explicitly, and covers all 24 dataset labels.
+The [recorded run](../results/robustness_distilbert.json) identifies the checkpoint and input file hash. To score the independently team-written examples called for in the plan, prepare a separate CSV with the same columns and pass its path with `--csv`. Use the exact dataset labels and record each contributor in `written_by`.
 
 Open the local Gradio URL and enter a fictional symptom description. The demo returns up to three dataset labels ranked by their softmax scores. It can load the saved checkpoint without downloading anything or reading the dataset. With a transformer checkpoint in another directory, pass `--model-dir` to the demo or scorer. Run `python app/app.py --tfidf` to serve the team's TF-IDF baseline from the verified training split.
 
