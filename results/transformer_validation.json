@@ -1,0 +1,23 @@
+{
+  "selected_model": "DistilBERT",
+  "base_checkpoint": "distilbert/distilbert-base-uncased",
+  "validation_scores": {
+    "DistilBERT": {
+      "macro_f1": 0.7547986735486735,
+      "accuracy": 0.7841726618705036,
+      "best_epoch": 3.0
+    },
+    "Bio_ClinicalBERT": {
+      "macro_f1": 0.36424166502841854,
+      "accuracy": 0.43884892086330934,
+      "best_epoch": 3.0
+    }
+  },
+  "seed": 42,
+  "validation_fraction": 0.15,
+  "epochs": 3,
+  "learning_rate": 2e-05,
+  "batch_size": 16,
+  "max_length": 128,
+  "fp16": false
+}

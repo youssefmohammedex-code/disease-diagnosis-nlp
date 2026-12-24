@@ -1,0 +1,2 @@
+date,model,accuracy,macro_precision,macro_recall,macro_f1,notes
+2026-12-24 05:17,DistilBERT,0.7576,0.7463,0.7657,0.7274,"validation-selected checkpoint, seed 42"
