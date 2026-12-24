@@ -1,4 +1,4 @@
-"""Measure top-1 and top-3 accuracy on the team's robustness examples."""
+"""Measure top-1 and top-3 accuracy on labeled robustness examples."""
 
 import argparse
 import csv
@@ -23,7 +23,7 @@ def load_examples(path):
                 raise ValueError(f"Row {reader.line_num} needs a description and expected label.")
             examples.append((text, label))
     if not examples:
-        raise ValueError("The robustness CSV has no examples. Add the team's labeled descriptions.")
+        raise ValueError("The robustness CSV has no examples. Add labeled descriptions or pass another CSV with --csv.")
     return examples
 
 

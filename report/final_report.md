@@ -40,7 +40,7 @@ Plain RNN, LSTM, BiLSTM and GRU share a trainable embedding, a packed recurrent 
 
 ### Transformer and demo
 
-Member C's workflow fine-tunes DistilBERT and Bio_ClinicalBERT on original text using a stratified validation slice. The workflow selects a checkpoint by validation macro F1 and breaks ties by accuracy. The Gradio demo presents the three highest-scoring dataset labels. The backup recording uses TF-IDF with logistic regression, the strongest model in the team's held-out comparison. The separate robustness protocol measures top-1 and top-3 accuracy on team-written examples with short phrases and typos. DistilBERT was selected by validation macro F1 and achieved 72.74% macro F1 on the holdout. DistilBERT's performance on 30 AI-drafted prompts was 12/30 (40.0%) top-1 and 18/30 (60.0%) top-3 accuracy. The team-authored examples remain pending. [Transformer and demo report](transformer.md)
+Member C's workflow fine-tunes DistilBERT and Bio_ClinicalBERT on original text using a stratified validation slice. The workflow selects a checkpoint by validation macro F1 and breaks ties by accuracy. The Gradio demo presents the three highest-scoring dataset labels. The backup recording uses TF-IDF with logistic regression, the strongest model in the team's held-out comparison. The separate robustness scorer measures top-1 and top-3 accuracy on short or noisy descriptions. DistilBERT was selected by validation macro F1 and achieved 72.74% macro F1 on the holdout. DistilBERT scored 12/30 (40.0%) top-1 and 18/30 (60.0%) top-3 on 30 AI-written prompts. The plan separately calls for team-written examples. [Transformer and demo report](transformer.md)
 
 ## Evaluation and results
 
