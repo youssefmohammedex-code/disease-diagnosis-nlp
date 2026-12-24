@@ -56,7 +56,11 @@ def metrics(prediction):
 
 def fit_candidate(name, train, validation, labels, args, run_dir):
     model_id = MODEL_IDS[name]
-    tokenizer = AutoTokenizer.from_pretrained(model_id, model_max_length=args.max_length)
+    tokenizer = AutoTokenizer.from_pretrained(
+        model_id,
+        model_max_length=args.max_length,
+        do_lower_case=name == "DistilBERT",
+    )
     set_seed(SEED)
     model = AutoModelForSequenceClassification.from_pretrained(
         model_id,
@@ -74,6 +78,8 @@ def fit_candidate(name, train, validation, labels, args, run_dir):
             metric_for_best_model="macro_f1",
             greater_is_better=True,
             save_total_limit=1,
+            save_only_model=True,
+            fp16=args.fp16,
             num_train_epochs=args.epochs,
             learning_rate=args.learning_rate,
             per_device_train_batch_size=args.batch_size,
@@ -89,9 +95,19 @@ def fit_candidate(name, train, validation, labels, args, run_dir):
     )
     trainer.train()
     score = trainer.evaluate()
+    checkpoint = Path(trainer.state.best_model_checkpoint).name
+    best_step = int(checkpoint.rsplit("-", 1)[1])
+    best_epoch = next(
+        entry["epoch"] for entry in trainer.state.log_history
+        if entry["step"] == best_step and "eval_macro_f1" in entry
+    )
     export = run_dir / "export"
     trainer.save_model(str(export))
-    return export, {"macro_f1": score["eval_macro_f1"], "accuracy": score["eval_accuracy"]}
+    return export, {
+        "macro_f1": score["eval_macro_f1"],
+        "accuracy": score["eval_accuracy"],
+        "best_epoch": best_epoch,
+    }
 
 
 def train_models(args, labels):
@@ -125,6 +141,7 @@ def train_models(args, labels):
             "learning_rate": args.learning_rate,
             "batch_size": args.batch_size,
             "max_length": args.max_length,
+            "fp16": args.fp16,
         }
         (export / "selection.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
         export.rename(args.output_dir)
@@ -132,12 +149,15 @@ def train_models(args, labels):
 
 
 def score_test(args, labels):
-    from evaluate import evaluate
+    from evaluate import RESULTS, already_scored, evaluate
 
     selection = args.output_dir / "selection.json"
     if not selection.is_file():
         raise SystemExit(f"Missing {selection}. Train and save a transformer first.")
-    name = json.loads(selection.read_text(encoding="utf-8"))["selected_model"]
+    selected = json.loads(selection.read_text(encoding="utf-8"))
+    name = selected["selected_model"]
+    if already_scored(name, RESULTS):
+        raise SystemExit(f"{name} is already recorded in {RESULTS / 'results.csv'}.")
     tokenizer = AutoTokenizer.from_pretrained(args.output_dir, local_files_only=True)
     model = AutoModelForSequenceClassification.from_pretrained(args.output_dir, local_files_only=True)
     if model.config.id2label != labels:
@@ -153,7 +173,8 @@ def score_test(args, labels):
             data_collator=DataCollatorWithPadding(tokenizer),
         )
         prediction = trainer.predict(make_dataset(test, tokenizer))
-    evaluate(name, prediction.label_ids, np.argmax(prediction.predictions, axis=-1))
+    notes = f"validation-selected checkpoint, seed {selected['seed']}"
+    evaluate(name, prediction.label_ids, np.argmax(prediction.predictions, axis=-1), notes=notes)
 
 
 def main():
@@ -164,6 +185,7 @@ def main():
     parser.add_argument("--learning-rate", type=float, default=2e-5)
     parser.add_argument("--max-length", type=int, default=128)
     parser.add_argument("--output-dir", type=Path, default=MODEL_DIR)
+    parser.add_argument("--fp16", action="store_true", help="use mixed precision on a CUDA GPU")
     parser.add_argument("--evaluate-test", action="store_true")
     args = parser.parse_args()
     if args.epochs < 1 or args.batch_size < 1 or args.learning_rate <= 0:

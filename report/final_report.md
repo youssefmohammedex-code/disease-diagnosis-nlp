@@ -2,7 +2,7 @@
 
 ## Abstract
 
-We compared models that assign a written symptom description to one of 24 dataset labels. The study uses Symptom2Disease and a shared stratified split to compare a TF-IDF baseline, a categorical hidden Markov model (HMM), recurrent neural networks and a Transformer. On the locally reproduced holdout of 231 descriptions, TF-IDF with logistic regression led the available results at 95.67% accuracy and 95.68% macro F1. The HMM achieved 93.51% accuracy and 93.65% macro F1. The official comparison awaits confirmation of the team's frozen files and the selected Transformer's score.
+We compared models that assign a written symptom description to one of 24 dataset labels. The study uses Symptom2Disease and a shared stratified split to compare a TF-IDF baseline, a categorical hidden Markov model (HMM), recurrent neural networks and a Transformer. On the verified holdout of 231 descriptions, TF-IDF with logistic regression scored 95.67% accuracy and 95.68% macro F1. The HMM achieved 93.51% accuracy and 93.65% macro F1. The selected transformer, DistilBERT, achieved 75.76% accuracy and 72.74% macro F1.
 
 ## Introduction
 
@@ -40,7 +40,7 @@ Plain RNN, LSTM, BiLSTM and GRU share a trainable embedding, a packed recurrent 
 
 ### Transformer and demo
 
-Member C's workflow fine-tunes DistilBERT and Bio_ClinicalBERT on original text using a stratified validation slice. The workflow selects a checkpoint by validation macro F1 and breaks ties by accuracy. The Gradio demo presents the three highest-scoring dataset labels. The separate robustness protocol measures top-1 and top-3 accuracy on team-written examples with short phrases and typos. The selected checkpoint's held-out and robustness scores are pending. [Transformer and demo report](transformer.md)
+Member C's workflow fine-tunes DistilBERT and Bio_ClinicalBERT on original text using a stratified validation slice. The workflow selects a checkpoint by validation macro F1 and breaks ties by accuracy. The Gradio demo presents the three highest-scoring dataset labels. The backup recording uses TF-IDF with logistic regression, the strongest model in the team's held-out comparison. The separate robustness protocol measures top-1 and top-3 accuracy on team-written examples with short phrases and typos. DistilBERT was selected by validation macro F1 and achieved 72.74% macro F1 on the holdout. DistilBERT's performance on 30 AI-drafted prompts was 12/30 (40.0%) top-1 and 18/30 (60.0%) top-3 accuracy. The team-authored examples remain pending. [Transformer and demo report](transformer.md)
 
 ## Evaluation and results
 
@@ -55,18 +55,18 @@ The shared evaluator computes accuracy, macro precision, macro recall and macro 
 | LSTM (random) | 90.91% | 91.28% | 91.25% | 90.90% |
 | GRU | 85.28% | 86.65% | 85.83% | 85.63% |
 | Plain RNN | 68.40% | 73.16% | 69.34% | 68.59% |
-| Selected Transformer | Pending | Pending | Pending | Pending |
+| DistilBERT | 75.76% | 74.63% | 76.57% | 72.74% |
 
-![Locally reproduced holdout accuracy and macro F1](figures/model_comparison.png)
+![Held-out accuracy and macro F1 on the verified split](figures/model_comparison.png)
 
 ### Error analysis
 
-The baseline ranked first among the available runs. Its most frequent directional error was predicting Typhoid for 3 of 10 Dengue descriptions. The training descriptions for those labels shared terms such as “fever,” “headache,” and “vomiting.” The baseline also predicted Chicken pox for one Dengue description. The associated training groups both used “fever” and “red spots.” These overlaps are plausible explanations from the dataset text.
+The baseline made 10 errors on the holdout. Its most frequent directional error was predicting Typhoid for 3 of 10 Dengue descriptions. The training descriptions for those labels shared terms such as “fever,” “headache,” and “vomiting.” The baseline also predicted Chicken pox for one Dengue description. The associated training groups both used “fever” and “red spots.” These overlaps are plausible explanations from the dataset text.
 
 The HMM predicted Typhoid for two Dengue descriptions and gastroesophageal reflux disease for two peptic ulcer disease descriptions. Their corresponding training groups share words such as “eating” and “food.” The HMM's 15 errors and the baseline's 10 errors illustrate why inspecting confusion pairs adds detail beyond the aggregate scores.
 
 ## Conclusion
 
-TF-IDF with logistic regression was the strongest available model on the reproduced split. The HMM was within 2.03 percentage points of its macro F1, and BiLSTM and GloVe LSTM performed similarly to the HMM. The sample is small, with 8–10 held-out descriptions per label. Confirming the shared files and adding the selected Transformer's result will complete the official team comparison.
+The highest held-out macro F1 was 95.68% from TF-IDF + logistic regression on the verified split. The HMM was within 2.03 percentage points of its macro F1, and BiLSTM and GloVe LSTM performed similarly to the HMM. The sample is small, with 8–10 held-out descriptions per label. The transformer comparison used the same frozen holdout as the classical and recurrent models.
 
 [References](references.md) · [Reproduction and scoring commands](../docs/member-a.md)
